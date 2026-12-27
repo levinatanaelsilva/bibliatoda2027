@@ -156,6 +156,31 @@ const totalCapitulos = 1189;
     });
   });
 })();
+(function(){
+  var web = 'https://whatsapp.com/channel/0029VbEATmy6RGJ7bT1tB80z';
+  var botoes = document.querySelectorAll('a.btn-wa');
+  botoes.forEach(function(btn){
+    btn.addEventListener('click', function(ev){
+      var ua = navigator.userAgent || '';
+      var android = /Android/i.test(ua);
+      var ios = /iPhone|iPad|iPod/i.test(ua);
+      if (!android && !ios) return;
+      ev.preventDefault();
+      if (android) {
+        window.location.href = 'intent://whatsapp.com/channel/0029VbEATmy6RGJ7bT1tB80z#Intent;scheme=https;package=com.whatsapp;S.browser_fallback_url=' + encodeURIComponent(web) + ';end';
+        return;
+      }
+      var saiu = false;
+      function marcar(){ saiu = true; }
+      document.addEventListener('visibilitychange', function(){ if (document.hidden) marcar(); }, {once:true});
+      window.addEventListener('pagehide', marcar, {once:true});
+      window.location.href = 'whatsapp://channel/0029VbEATmy6RGJ7bT1tB80z';
+      setTimeout(function(){
+        if (!saiu && !document.hidden) window.location.href = web;
+      }, 1600);
+    });
+  });
+})();
 </script>
 </body>
 </html>
