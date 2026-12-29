@@ -81,7 +81,7 @@ window.__oneSignalPronto=new Promise(resolve=>{
 <p>3. Sem cadastro. Instale no celular e ative o aviso das 6h, se quiser.</p>
 <button class="btn btn-ghost" id="btnInstalarBoasVindas">Instalar no celular</button>
 <button class="btn btn-ghost" id="btnAvisoBoasVindas">Quero aviso todo dia às 6h</button>
-<button class="btn btn-gold" id="btnComecar">Começar a leitura</button>
+<button class="btn btn-gold" id="btnComecar" onclick="try{localStorage.setItem('biblia2027-boasvindas','1')}catch(e){};document.getElementById('boasVindas').style.display='none'">Começar a leitura</button>
 <p class="aviso" id="avisoBoasVindas"></p></section></div>
 <header><div class="eyebrow">Aplicativo gratuito</div><h1>BÍBLIA TODA <span class="gold">EM 2027</span></h1>
 <p class="sub">Capítulo por capítulo, todo dia, em poucos minutos.</p></header>
@@ -182,7 +182,7 @@ async function assinarAviso(){
 $('btnNotificacao').onclick=assinarAviso;
 function agendarMeiaNoite(){const agora=new Date();const sp=new Date(agora.toLocaleString('en-US',{timeZone:'America/Sao_Paulo'}));const resto=86400000-((sp.getHours()*3600+sp.getMinutes()*60+sp.getSeconds())*1000+sp.getMilliseconds());setTimeout(()=>location.reload(),resto+1500)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&hojeSP()!==dataAtual)location.reload()});
-$('btnComecar').onclick=()=>{try{localStorage.setItem('biblia2027-boasvindas','1')}catch(e){}$('boasVindas').hidden=true};
+$('btnComecar').onclick=()=>{try{localStorage.setItem('biblia2027-boasvindas','1')}catch(e){}$('boasVindas').hidden=true;$('boasVindas').style.display='none'};
 $('boasVindas').addEventListener('click',e=>{if(e.target===$('boasVindas'))$('btnComecar').click()});
 (async()=>{
  dataAtual=hojeSP();diaHoje=calcularDiaHoje();
