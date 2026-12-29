@@ -51,51 +51,14 @@ select{width:100%;padding:14px;border-radius:12px;font-family:inherit;font-size:
 .boasvindas{position:fixed;inset:0;background:rgba(4,10,26,.88);display:flex;align-items:center;justify-content:center;padding:20px;z-index:10}
 .boasvindas .card{max-width:520px;width:100%;background:#0d1d42}
 .boasvindas p{font-size:17px;line-height:1.6}
-</style><script>
-window.OneSignalDeferred=window.OneSignalDeferred||[];
-window.__oneSignalErro='';
-window.__oneSignalPronto=new Promise(resolve=>{
- let resolvido=false;
- const terminar=(os,erro)=>{if(resolvido)return;resolvido=true;if(erro)window.__oneSignalErro=erro;resolve(os)};
- OneSignalDeferred.push(async function(OneSignal){
-  try{
-   const base=location.pathname.replace(/[^/]*$/,'');
-   await OneSignal.init({
-    appId:'0e4a7024-c876-4818-a7c1-21c8aee8b37f',
-    serviceWorkerPath:base.replace(/^\//,'')+'OneSignalSDKWorker.js',
-    serviceWorkerParam:{scope:base},
-    allowLocalhostAsSecureOrigin:location.hostname==='localhost'||location.hostname==='127.0.0.1'
-   });
-   terminar(OneSignal);
-  }catch(e){terminar(null,'init: '+String((e&&e.message)||e).slice(0,120))}
- });
- // Carrega o SDK da CDN oficial. Se a CDN estiver bloqueada no aparelho
- // (bloqueador, DNS privado, rede), cai para a copia local em sdk/,
- // permitida pela licenca Modified MIT da OneSignal, so para uso com o servico deles.
- const fontes=[
-  'https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js',
-  'sdk/OneSignalSDK.page.js'
- ];
- let fonteAtual=0;
- const carregar=()=>{
-  const sc=document.createElement('script');
-  sc.src=fontes[fonteAtual];
-  sc.defer=true;
-  sc.onerror=()=>{fonteAtual++;if(fonteAtual<fontes.length)setTimeout(carregar,800);else terminar(null,'sdk-cdn-e-local-falharam')};
-  document.head.appendChild(sc);
- };
- carregar();
- setTimeout(()=>terminar(null,'sdk-tempo-esgotado'),45000);
-});
-</script>
-</head><body><main>
+</style></head><body><main>
 <div class="boasvindas" id="boasVindas" hidden><section class="card" aria-label="Boas-vindas">
 <div class="eyebrow">Bem-vindo</div><h2>Bíblia Toda em 2027</h2>
 <p>1. Todo dia, os capítulos da leitura já estão aqui, com comentários.</p>
 <p>2. Leia, toque em marquei como lido e acompanhe seu progresso.</p>
-<p>3. Sem cadastro. Instale no celular e ative o aviso das 6h, se quiser.</p>
+<p>3. Sem cadastro. Instale no celular para abrir a leitura todo dia.</p>
 <button class="btn btn-ghost" id="btnInstalarBoasVindas">Instalar no celular</button>
-<button class="btn btn-ghost" id="btnAvisoBoasVindas">Quero aviso todo dia às 6h</button>
+<button class="btn btn-ghost" id="btnAvisoBoasVindas">Testar aviso neste aparelho</button>
 <button class="btn btn-gold" id="btnComecar">Começar a leitura</button>
 <p class="aviso" id="avisoBoasVindas"></p></section></div>
 <header><div class="eyebrow">Aplicativo gratuito</div><h1>BÍBLIA TODA <span class="gold">EM 2027</span></h1>
@@ -104,7 +67,7 @@ window.__oneSignalPronto=new Promise(resolve=>{
 <section class="card"><div class="progresso-topo"><strong id="progressoTexto">Carregando...</strong><span class="pct" id="progressoPct">0%</span></div>
 <div class="barra"><div id="progressoBarra"></div></div><div class="mut" id="progressoDia"></div>
 <button class="btn btn-ghost" id="btnInstalar" hidden>Instalar o aplicativo no celular</button>
-<button class="btn btn-ghost" id="btnNotificacao">Quero aviso todo dia às 6h</button>
+<button class="btn btn-ghost" id="btnNotificacao">Testar aviso neste aparelho</button>
 <p class="aviso" id="avisoNotificacao"></p></section>
 
 <section class="card"><div class="eyebrow" id="rotuloDia">Leitura de hoje</div><h2 id="tituloDia">Carregando...</h2>
@@ -173,29 +136,42 @@ $('seletorDia').onchange=e=>carregarDia(+e.target.value);
 let promptInstalar=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptInstalar=e;$('btnInstalar').hidden=false});
 $('btnInstalar').onclick=async()=>{if(!promptInstalar)return;promptInstalar.prompt();await promptInstalar.userChoice;promptInstalar=null;$('btnInstalar').hidden=true};
+function chaveVapid(base64){
+ const pad='='.repeat((4-base64.length%4)%4);
+ const raw=atob((base64+pad).replace(/-/g,'+').replace(/_/g,'/'));
+ return Uint8Array.from(raw,c=>c.charCodeAt(0));
+}
+async function registrarWorker(){
+ if(!('serviceWorker' in navigator))throw new Error('sem-service-worker');
+ return navigator.serviceWorker.register('sw.js');
+}
 async function assinarAviso(){
  const aviso=$('avisoNotificacao');
  if(!('Notification' in window)||!('serviceWorker' in navigator)){aviso.textContent='Este navegador não mostra notificações do aplicativo. Instale na tela inicial e tente de novo.';return false}
- aviso.textContent='Ativando o aviso das 6h...';
+ aviso.textContent='Ativando o aviso neste aparelho...';
  try{
-  const OneSignal=await Promise.race([window.__oneSignalPronto,new Promise(r=>setTimeout(()=>r(null),30000))]);
-  if(!OneSignal)throw new Error(window.__oneSignalErro||'sdk');
-  if(OneSignal.Notifications&&OneSignal.Notifications.isPushSupported&&!OneSignal.Notifications.isPushSupported()){
-   aviso.textContent='Este aparelho ou navegador não aceita aviso push. No iPhone, instale o aplicativo na tela inicial e abra pelo ícone.';return false}
-  let permitido;
-  try{permitido=await OneSignal.Notifications.requestPermission()}
-  catch(e){throw new Error('permissao: '+String((e&&e.message)||e).slice(0,70))}
-  if(!permitido&&Notification.permission!=='granted'){aviso.textContent='Autorização não concedida. Você pode ativar depois nas configurações do celular.';return false}
-  const sub=OneSignal.User&&OneSignal.User.PushSubscription;
-  try{if(sub&&!sub.optedIn)await sub.optIn()}
-  catch(e){throw new Error('assinatura: '+String((e&&e.message)||e).slice(0,70))}
-  for(let i=0;i<20&&sub&&!sub.optedIn;i++)await new Promise(r=>setTimeout(r,500));
-  if(sub&&!sub.optedIn)throw new Error('assinatura-nao-confirmou');
-  aviso.textContent='Pronto. Você receberá o aviso todo dia às 6h, horário de Brasília.';
+  const reg=await registrarWorker();
+  await navigator.serviceWorker.ready;
+  const permissao=await Notification.requestPermission();
+  if(permissao!=='granted'){aviso.textContent='Autorização não concedida. Você pode ativar depois nas configurações do celular.';return false}
+  // Push diario de verdade: so quando config.json tiver servidor proprio configurado.
+  if(config.vapidPublicKey&&config.subscribeUrl&&'PushManager' in window){
+   let sub=await reg.pushManager.getSubscription();
+   if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:chaveVapid(config.vapidPublicKey)});
+   const r=await fetch(config.subscribeUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(sub)});
+   if(!r.ok)throw new Error('servidor-'+r.status);
+   localStorage.setItem('biblia2027-aviso6h','1');
+   aviso.textContent='Pronto. Você receberá o aviso todo dia às 6h, horário de Brasília.';
+   return true;
+  }
+  // Sem servidor de push: aviso local honesto, sem prometer disparo com o app fechado.
+  await reg.showNotification('Bíblia Toda em 2027',{body:'Aviso ativado neste aparelho. A leitura nova entra todo dia à meia-noite.',icon:'icons/icon-192.png',badge:'icons/icon-192.png',tag:'biblia2027-teste'});
+  localStorage.setItem('biblia2027-aviso-local','1');
+  aviso.textContent='Aviso local ativado e testado neste aparelho. O disparo automático às 6h com o aplicativo fechado ainda não está ligado, então não vou prometer esse horário. A leitura do dia entra à meia-noite.';
   return true;
  }catch(e){
   const detalhe=String((e&&e.message)||e||'erro').slice(0,90);
-  aviso.textContent='Não consegui ativar agora. Toque de novo em alguns segundos. Se repetir, mande esta mensagem para o Levi: '+detalhe;
+  aviso.textContent='Não consegui ativar agora. Se repetir, mande esta mensagem para o Levi: '+detalhe;
   return false;
  }
 }
@@ -208,7 +184,7 @@ $('boasVindas').addEventListener('click',e=>{if(e.target===$('boasVindas'))$('bt
  dataAtual=hojeSP();diaHoje=calcularDiaHoje();
  plano=await buscar('plano.json');
  try{config=await buscar('config.json')}catch(e){}
- if(config.onesignalAppId&&Notification.permission==='granted')$('avisoNotificacao').textContent='Aviso das 6h autorizado neste aparelho. Toque no botão se quiser confirmar a assinatura.';
+ if(localStorage.getItem('biblia2027-aviso6h'))$('avisoNotificacao').textContent='Aviso todo dia às 6h ativado neste aparelho.';else if(localStorage.getItem('biblia2027-aviso-local'))$('avisoNotificacao').textContent='Aviso local ativado neste aparelho. O disparo automático às 6h ainda não está ligado.';
  const max=Math.max(1,diaHoje);
  $('seletorDia').innerHTML=plano.slice(0,max).map(i=>'<option value="'+i.dia+'">Dia '+i.dia+': '+esc(i.leitura)+'</option>').join('');
  const pedido=+new URLSearchParams(location.search).get('dia');
@@ -217,7 +193,6 @@ $('boasVindas').addEventListener('click',e=>{if(e.target===$('boasVindas'))$('bt
  if(!localStorage.getItem('biblia2027-boasvindas'))$('boasVindas').hidden=false;
  $('btnInstalarBoasVindas').onclick=()=>{if(promptInstalar)$('btnInstalar').click();else $('avisoBoasVindas').textContent='No Chrome, toque nos três pontos e em Instalar aplicativo ou Adicionar à tela inicial.'};
  $('btnAvisoBoasVindas').onclick=async()=>{await assinarAviso();$('avisoBoasVindas').textContent=$('avisoNotificacao').textContent};
- // O OneSignal registra o worker único. Se o SDK não carregar, registra o mesmo arquivo só para o PWA funcionar offline.
- window.__oneSignalPronto.then(os=>{if(!os&&'serviceWorker' in navigator)navigator.serviceWorker.register('OneSignalSDKWorker.js').catch(()=>{})});
+ registrarWorker().catch(()=>{});
 })().catch(e=>{$('tituloDia').textContent='Não consegui carregar agora';$('textoBiblico').innerHTML='<p class="mut">Confira a internet e abra de novo.</p>'});
 </script></body></html>
