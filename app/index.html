@@ -58,7 +58,7 @@ select{width:100%;padding:14px;border-radius:12px;font-family:inherit;font-size:
 <p>2. Leia, toque em marquei como lido e acompanhe seu progresso.</p>
 <p>3. Sem cadastro. Instale no celular para abrir a leitura todo dia.</p>
 <button class="btn btn-ghost" id="btnInstalarBoasVindas">Instalar no celular</button>
-<button class="btn btn-ghost" id="btnAvisoBoasVindas">Testar aviso neste aparelho</button>
+<button class="btn btn-ghost" id="btnAviso6BoasVindas">Quero aviso às 6h</button><button class="btn btn-ghost" id="btnAviso22BoasVindas">Quero aviso às 22h</button>
 <button class="btn btn-gold" id="btnComecar">Começar a leitura</button>
 <p class="aviso" id="avisoBoasVindas"></p></section></div>
 <header><div class="eyebrow">Aplicativo gratuito</div><h1>BÍBLIA TODA <span class="gold">EM 2027</span></h1>
@@ -67,7 +67,7 @@ select{width:100%;padding:14px;border-radius:12px;font-family:inherit;font-size:
 <section class="card"><div class="progresso-topo"><strong id="progressoTexto">Carregando...</strong><span class="pct" id="progressoPct">0%</span></div>
 <div class="barra"><div id="progressoBarra"></div></div><div class="mut" id="progressoDia"></div>
 <button class="btn btn-ghost" id="btnInstalar" hidden>Instalar o aplicativo no celular</button>
-<button class="btn btn-ghost" id="btnNotificacao">Testar aviso neste aparelho</button>
+<button class="btn btn-ghost" id="btnNotificacao6">Quero aviso todo dia às 6h</button><button class="btn btn-ghost" id="btnNotificacao22">Quero aviso todo dia às 22h</button>
 <p class="aviso" id="avisoNotificacao"></p></section>
 
 <section class="card"><div class="eyebrow" id="rotuloDia">Leitura de hoje</div><h2 id="tituloDia">Carregando...</h2>
@@ -145,7 +145,7 @@ async function registrarWorker(){
  if(!('serviceWorker' in navigator))throw new Error('sem-service-worker');
  return navigator.serviceWorker.register('sw.js');
 }
-async function assinarAviso(){
+async function assinarAviso(hora){
  const aviso=$('avisoNotificacao');
  if(!('Notification' in window)||!('serviceWorker' in navigator)){aviso.textContent='Este navegador não mostra notificações do aplicativo. Instale na tela inicial e tente de novo.';return false}
  aviso.textContent='Ativando o aviso neste aparelho...';
@@ -158,10 +158,10 @@ async function assinarAviso(){
   if(config.vapidPublicKey&&config.subscribeUrl&&'PushManager' in window){
    let sub=await reg.pushManager.getSubscription();
    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:chaveVapid(config.vapidPublicKey)});
-   const r=await fetch(config.subscribeUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(sub)});
+   const r=await fetch(config.subscribeUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sub:sub,hora:hora})});
    if(!r.ok)throw new Error('servidor-'+r.status);
-   localStorage.setItem('biblia2027-aviso22h','1');
-   aviso.textContent='Pronto. Você receberá o aviso todo dia às 22h, horário de Brasília, para ler antes de dormir.';
+   localStorage.setItem('biblia2027-aviso-hora',String(hora));localStorage.removeItem('biblia2027-aviso22h');
+   aviso.textContent=hora===6?'Pronto. Você receberá o aviso todo dia às 6h, horário de Brasília, para começar o dia com a leitura.':'Pronto. Você receberá o aviso todo dia às 22h, horário de Brasília, para ler antes de dormir.';
    return true;
   }
   // Sem servidor de push: aviso local honesto, sem prometer disparo com o app fechado.
@@ -175,7 +175,7 @@ async function assinarAviso(){
   return false;
  }
 }
-$('btnNotificacao').onclick=assinarAviso;
+$('btnNotificacao6').onclick=()=>assinarAviso(6);$('btnNotificacao22').onclick=()=>assinarAviso(22);
 function agendarMeiaNoite(){const agora=new Date();const sp=new Date(agora.toLocaleString('en-US',{timeZone:'America/Sao_Paulo'}));const resto=86400000-((sp.getHours()*3600+sp.getMinutes()*60+sp.getSeconds())*1000+sp.getMilliseconds());setTimeout(()=>location.reload(),resto+1500)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&hojeSP()!==dataAtual)location.reload()});
 $('btnComecar').onclick=()=>{try{localStorage.setItem('biblia2027-boasvindas','1')}catch(e){}const b=$('boasVindas');b.hidden=true;b.style.display='none'};
@@ -184,8 +184,8 @@ $('boasVindas').addEventListener('click',e=>{if(e.target===$('boasVindas'))$('bt
  dataAtual=hojeSP();diaHoje=calcularDiaHoje();
  plano=await buscar('plano.json');
  try{config=await buscar('config.json')}catch(e){}
- if(config.vapidPublicKey&&config.subscribeUrl){$('btnNotificacao').textContent='Quero aviso todo dia às 22h';$('btnAvisoBoasVindas').textContent='Quero aviso todo dia às 22h'}
- if(localStorage.getItem('biblia2027-aviso22h'))$('avisoNotificacao').textContent='Aviso todo dia às 22h ativado neste aparelho.';else if(localStorage.getItem('biblia2027-aviso-local'))$('avisoNotificacao').textContent='Aviso local ativado neste aparelho. O disparo automático às 22h ainda não está ligado.';
+ 
+ const horaSalva=localStorage.getItem('biblia2027-aviso-hora')||(localStorage.getItem('biblia2027-aviso22h')?'22':null);if(horaSalva)$('avisoNotificacao').textContent='Aviso todo dia às '+horaSalva+'h ativado neste aparelho. Toque no outro horário para trocar.';
  const max=Math.max(1,diaHoje);
  $('seletorDia').innerHTML=plano.slice(0,max).map(i=>'<option value="'+i.dia+'">Dia '+i.dia+': '+esc(i.leitura)+'</option>').join('');
  const pedido=+new URLSearchParams(location.search).get('dia');
@@ -193,7 +193,7 @@ $('boasVindas').addEventListener('click',e=>{if(e.target===$('boasVindas'))$('bt
  agendarMeiaNoite();
  if(!localStorage.getItem('biblia2027-boasvindas'))$('boasVindas').hidden=false;
  $('btnInstalarBoasVindas').onclick=()=>{if(promptInstalar)$('btnInstalar').click();else $('avisoBoasVindas').textContent='No Chrome, toque nos três pontos e em Instalar aplicativo ou Adicionar à tela inicial.'};
- $('btnAvisoBoasVindas').onclick=async()=>{await assinarAviso();$('avisoBoasVindas').textContent=$('avisoNotificacao').textContent};
+ $('btnAviso6BoasVindas').onclick=async()=>{await assinarAviso(6);$('avisoBoasVindas').textContent=$('avisoNotificacao').textContent};$('btnAviso22BoasVindas').onclick=async()=>{await assinarAviso(22);$('avisoBoasVindas').textContent=$('avisoNotificacao').textContent};
  registrarWorker().catch(()=>{});
 })().catch(e=>{$('tituloDia').textContent='Não consegui carregar agora';$('textoBiblico').innerHTML='<p class="mut">Confira a internet e abra de novo.</p>'});
 </script></body></html>
