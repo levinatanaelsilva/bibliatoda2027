@@ -1,5 +1,0 @@
-/* OneSignal Web SDK v16 (build 160902), copia local de contingencia baixada em 2026-12-29.
-   Modified MIT License, Copyright 2015 OneSignal. Texto completo em LICENSE-OneSignal.txt nesta pasta.
-   Uso somente em conexao com os servicos da OneSignal. Atualizar periodicamente da CDN oficial. */
-"undefined"!=typeof PushSubscriptionOptions&&PushSubscriptionOptions.prototype.hasOwnProperty("applicationServerKey")||void 0!==window.safari&&void 0!==window.safari.pushNotification?function(){const n=document.createElement("script");n.src=new URL("sdk/OneSignalSDK.page.es6.js?v=160902",document.baseURI).href,n.defer=!0,document.head.appendChild(n)}():function(){let n="Incompatible browser.";"Apple Computer, Inc."===navigator.vendor&&navigator.maxTouchPoints>0&&(n+=" Try these steps: https://tinyurl.com/bdh2j9f7"),console.info(n)}();
-//# sourceMappingURL=OneSignalSDK.page.js.map
