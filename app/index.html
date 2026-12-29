@@ -69,14 +69,19 @@ window.__oneSignalPronto=new Promise(resolve=>{
    terminar(OneSignal);
   }catch(e){terminar(null,'init: '+String((e&&e.message)||e).slice(0,120))}
  });
- // Carrega o SDK; se a rede falhar, tenta de novo uma vez.
- let tentativas=0;
+ // Carrega o SDK da CDN oficial. Se a CDN estiver bloqueada no aparelho
+ // (bloqueador, DNS privado, rede), cai para a copia local em sdk/,
+ // permitida pela licenca Modified MIT da OneSignal, so para uso com o servico deles.
+ const fontes=[
+  'https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js',
+  'sdk/OneSignalSDK.page.js'
+ ];
+ let fonteAtual=0;
  const carregar=()=>{
-  tentativas++;
   const sc=document.createElement('script');
-  sc.src='https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js'+(tentativas>1?'?tentativa='+tentativas:'');
+  sc.src=fontes[fonteAtual];
   sc.defer=true;
-  sc.onerror=()=>{if(tentativas<2)setTimeout(carregar,1500);else terminar(null,'sdk-nao-carregou')};
+  sc.onerror=()=>{fonteAtual++;if(fonteAtual<fontes.length)setTimeout(carregar,800);else terminar(null,'sdk-cdn-e-local-falharam')};
   document.head.appendChild(sc);
  };
  carregar();
@@ -177,10 +182,13 @@ async function assinarAviso(){
   if(!OneSignal)throw new Error(window.__oneSignalErro||'sdk');
   if(OneSignal.Notifications&&OneSignal.Notifications.isPushSupported&&!OneSignal.Notifications.isPushSupported()){
    aviso.textContent='Este aparelho ou navegador não aceita aviso push. No iPhone, instale o aplicativo na tela inicial e abra pelo ícone.';return false}
-  const permitido=await OneSignal.Notifications.requestPermission();
+  let permitido;
+  try{permitido=await OneSignal.Notifications.requestPermission()}
+  catch(e){throw new Error('permissao: '+String((e&&e.message)||e).slice(0,70))}
   if(!permitido&&Notification.permission!=='granted'){aviso.textContent='Autorização não concedida. Você pode ativar depois nas configurações do celular.';return false}
   const sub=OneSignal.User&&OneSignal.User.PushSubscription;
-  if(sub&&!sub.optedIn)await sub.optIn();
+  try{if(sub&&!sub.optedIn)await sub.optIn()}
+  catch(e){throw new Error('assinatura: '+String((e&&e.message)||e).slice(0,70))}
   for(let i=0;i<20&&sub&&!sub.optedIn;i++)await new Promise(r=>setTimeout(r,500));
   if(sub&&!sub.optedIn)throw new Error('assinatura-nao-confirmou');
   aviso.textContent='Pronto. Você receberá o aviso todo dia às 6h, horário de Brasília.';
