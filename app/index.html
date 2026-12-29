@@ -81,7 +81,7 @@ window.__oneSignalPronto=new Promise(resolve=>{
 <p>3. Sem cadastro. Instale no celular e ative o aviso das 6h, se quiser.</p>
 <button class="btn btn-ghost" id="btnInstalarBoasVindas">Instalar no celular</button>
 <button class="btn btn-ghost" id="btnAvisoBoasVindas">Quero aviso todo dia às 6h</button>
-<button class="btn btn-gold" id="btnComecar" onclick="try{localStorage.setItem('biblia2027-boasvindas','1')}catch(e){};document.getElementById('boasVindas').style.display='none'">Começar a leitura</button>
+<button class="btn btn-gold" id="btnComecar">Começar a leitura</button>
 <p class="aviso" id="avisoBoasVindas"></p></section></div>
 <header><div class="eyebrow">Aplicativo gratuito</div><h1>BÍBLIA TODA <span class="gold">EM 2027</span></h1>
 <p class="sub">Capítulo por capítulo, todo dia, em poucos minutos.</p></header>
@@ -169,20 +169,22 @@ async function assinarAviso(){
    aviso.textContent='Este aparelho ou navegador não aceita aviso push. No iPhone, instale o aplicativo na tela inicial e abra pelo ícone.';return false}
   const permitido=await OneSignal.Notifications.requestPermission();
   if(!permitido&&Notification.permission!=='granted'){aviso.textContent='Autorização não concedida. Você pode ativar depois nas configurações do celular.';return false}
-  if(OneSignal.User&&OneSignal.User.PushSubscription&&!OneSignal.User.PushSubscription.optedIn){
-   await OneSignal.User.PushSubscription.optIn();
-  }
+  const sub=OneSignal.User&&OneSignal.User.PushSubscription;
+  if(sub&&!sub.optedIn)await sub.optIn();
+  for(let i=0;i<20&&sub&&!sub.optedIn;i++)await new Promise(r=>setTimeout(r,500));
+  if(sub&&!sub.optedIn)throw new Error('assinatura-nao-confirmou');
   aviso.textContent='Pronto. Você receberá o aviso todo dia às 6h, horário de Brasília.';
   return true;
  }catch(e){
-  aviso.textContent='Não consegui ativar agora. Confira a internet, abra pelo ícone do aplicativo instalado e toque de novo.';
+  const detalhe=String((e&&e.message)||e||'erro').slice(0,90);
+  aviso.textContent='Não consegui ativar agora. Toque de novo em alguns segundos. Se repetir, mande esta mensagem para o Levi: '+detalhe;
   return false;
  }
 }
 $('btnNotificacao').onclick=assinarAviso;
 function agendarMeiaNoite(){const agora=new Date();const sp=new Date(agora.toLocaleString('en-US',{timeZone:'America/Sao_Paulo'}));const resto=86400000-((sp.getHours()*3600+sp.getMinutes()*60+sp.getSeconds())*1000+sp.getMilliseconds());setTimeout(()=>location.reload(),resto+1500)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&hojeSP()!==dataAtual)location.reload()});
-$('btnComecar').onclick=()=>{try{localStorage.setItem('biblia2027-boasvindas','1')}catch(e){}$('boasVindas').hidden=true;$('boasVindas').style.display='none'};
+$('btnComecar').onclick=()=>{try{localStorage.setItem('biblia2027-boasvindas','1')}catch(e){}const b=$('boasVindas');b.hidden=true;b.style.display='none'};
 $('boasVindas').addEventListener('click',e=>{if(e.target===$('boasVindas'))$('btnComecar').click()});
 (async()=>{
  dataAtual=hojeSP();diaHoje=calcularDiaHoje();
@@ -198,6 +200,6 @@ $('boasVindas').addEventListener('click',e=>{if(e.target===$('boasVindas'))$('bt
  $('btnInstalarBoasVindas').onclick=()=>{if(promptInstalar)$('btnInstalar').click();else $('avisoBoasVindas').textContent='No Chrome, toque nos três pontos e em Instalar aplicativo ou Adicionar à tela inicial.'};
  $('btnAvisoBoasVindas').onclick=async()=>{await assinarAviso();$('avisoBoasVindas').textContent=$('avisoNotificacao').textContent};
  // O OneSignal registra o worker único. Se o SDK não carregar, registra o mesmo arquivo só para o PWA funcionar offline.
- Promise.race([window.__oneSignalPronto,new Promise(r=>setTimeout(()=>r(null),8000))]).then(os=>{if(!os&&'serviceWorker' in navigator)navigator.serviceWorker.register('OneSignalSDKWorker.js').catch(()=>{})});
+ window.__oneSignalPronto.then(os=>{if(!os&&'serviceWorker' in navigator)navigator.serviceWorker.register('OneSignalSDKWorker.js').catch(()=>{})});
 })().catch(e=>{$('tituloDia').textContent='Não consegui carregar agora';$('textoBiblico').innerHTML='<p class="mut">Confira a internet e abra de novo.</p>'});
 </script></body></html>
