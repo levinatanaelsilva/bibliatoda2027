@@ -133,7 +133,7 @@ $('btnAnterior').onclick=()=>carregarDia(diaSelecionado-1);
 $('btnProximo').onclick=()=>carregarDia(diaSelecionado+1);
 $('btnHoje').onclick=()=>carregarDia(Math.max(1,diaHoje));
 $('seletorDia').onchange=e=>carregarDia(+e.target.value);
-let promptInstalar=null;
+let promptInstalar=null; function idAparelho(){let id=localStorage.getItem('biblia2027-aparelho');if(!id){id=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2));localStorage.setItem('biblia2027-aparelho',id)}return id} async function metrica(tipo){try{if(!config.subscribeUrl)return;const url=config.subscribeUrl.replace(/\/assinar$/,'/metrica');await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tipo:tipo,aparelho:idAparelho()}),keepalive:true})}catch(e){}} addEventListener('appinstalled',()=>metrica('instalado'));
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptInstalar=e;$('btnInstalar').hidden=false});
 $('btnInstalar').onclick=async()=>{if(!promptInstalar)return;promptInstalar.prompt();await promptInstalar.userChoice;promptInstalar=null;$('btnInstalar').hidden=true};
 function chaveVapid(base64){
@@ -183,7 +183,7 @@ $('boasVindas').addEventListener('click',e=>{if(e.target===$('boasVindas'))$('bt
 (async()=>{
  dataAtual=hojeSP();diaHoje=calcularDiaHoje();
  plano=await buscar('plano.json');
- try{config=await buscar('config.json')}catch(e){}
+ try{config=await buscar('config.json')}catch(e){} metrica('acesso'); if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)metrica('instalado');
  
  const horaSalva=localStorage.getItem('biblia2027-aviso-hora')||(localStorage.getItem('biblia2027-aviso22h')?'22':null);if(horaSalva)$('avisoNotificacao').textContent='Aviso todo dia às '+horaSalva+'h ativado neste aparelho. Toque no outro horário para trocar.';
  const max=Math.max(1,diaHoje);
