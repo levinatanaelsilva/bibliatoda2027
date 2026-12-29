@@ -47,10 +47,33 @@ footer a{color:var(--gold2)}
 select{width:100%;padding:14px;border-radius:12px;font-family:inherit;font-size:16px;font-weight:700;background:#12244d;color:var(--ink);border:1px solid var(--line);margin-top:12px}
 .dia-item button{background:none;border:0;color:inherit;font-family:inherit;text-align:left;cursor:pointer;padding:0}
 .navdias{display:flex;gap:10px}.navdias button{flex:1}
+.boasvindas[hidden]{display:none}
 .boasvindas{position:fixed;inset:0;background:rgba(4,10,26,.88);display:flex;align-items:center;justify-content:center;padding:20px;z-index:10}
 .boasvindas .card{max-width:520px;width:100%;background:#0d1d42}
 .boasvindas p{font-size:17px;line-height:1.6}
-</style></head><body><main>
+</style><script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+<script>
+window.OneSignalDeferred=window.OneSignalDeferred||[];
+window.__oneSignalPronto=new Promise(resolve=>{
+ OneSignalDeferred.push(async function(OneSignal){
+  try{
+   const base=location.pathname.replace(/[^/]*$/,'');
+   await OneSignal.init({
+    appId:'0e4a7024-c876-4818-a7c1-21c8aee8b37f',
+    serviceWorkerPath:base.replace(/^\//,'')+'OneSignalSDKWorker.js',
+    serviceWorkerParam:{scope:base},
+    allowLocalhostAsSecureOrigin:location.hostname==='localhost'||location.hostname==='127.0.0.1',
+    notifyButton:{enable:false},
+    welcomeNotification:{disable:true},
+    promptOptions:{slidedown:{prompts:[{type:'push',autoPrompt:false}]}}
+   });
+   try{OneSignal.Notifications.setDefaultTitle('Bíblia Toda em 2027');OneSignal.Notifications.setDefaultUrl(new URL(base,location.origin).href)}catch(e){}
+   resolve(OneSignal);
+  }catch(e){console.warn('OneSignal não inicializou',e);resolve(null)}
+ });
+});
+</script>
+</head><body><main>
 <div class="boasvindas" id="boasVindas" hidden><section class="card" aria-label="Boas-vindas">
 <div class="eyebrow">Bem-vindo</div><h2>Bíblia Toda em 2027</h2>
 <p>1. Todo dia, os capítulos da leitura já estão aqui, com comentários.</p>
@@ -135,38 +158,46 @@ $('seletorDia').onchange=e=>carregarDia(+e.target.value);
 let promptInstalar=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptInstalar=e;$('btnInstalar').hidden=false});
 $('btnInstalar').onclick=async()=>{if(!promptInstalar)return;promptInstalar.prompt();await promptInstalar.userChoice;promptInstalar=null;$('btnInstalar').hidden=true};
-function b64(s){const p='='.repeat((4-s.length%4)%4);const b=(s+p).replace(/-/g,'+').replace(/_/g,'/');return Uint8Array.from(atob(b),c=>c.charCodeAt(0))}
-$('btnNotificacao').onclick=async()=>{
+async function assinarAviso(){
  const aviso=$('avisoNotificacao');
- if(!('Notification' in window)||!('serviceWorker' in navigator)){aviso.textContent='Este navegador não mostra notificações do aplicativo. Instale na tela inicial e tente de novo.';return}
- const perm=await Notification.requestPermission();
- if(perm!=='granted'){aviso.textContent='Autorização não concedida. Você pode ativar depois nas configurações do celular.';return}
- const reg=await navigator.serviceWorker.ready;
- if(config.vapidPublicKey&&config.subscribeUrl&&'PushManager' in window){
-   const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(config.vapidPublicKey)});
-   await fetch(config.subscribeUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(sub)});
-   aviso.textContent='Pronto. Você receberá o aviso todo dia às 6h, horário de Brasília.';
- }else{
-   await reg.showNotification('Bíblia Toda em 2027',{body:'Teste feito. O aviso diário das 6h será ativado assim que o servidor gratuito de notificações for ligado.',icon:'icons/icon-192.png'});
-   aviso.textContent='Autorizado neste aparelho e aviso de teste enviado. Falta ligar o servidor gratuito que dispara o aviso todo dia às 6h.';
+ if(!('Notification' in window)||!('serviceWorker' in navigator)){aviso.textContent='Este navegador não mostra notificações do aplicativo. Instale na tela inicial e tente de novo.';return false}
+ aviso.textContent='Ativando o aviso das 6h...';
+ try{
+  const OneSignal=await Promise.race([window.__oneSignalPronto,new Promise(r=>setTimeout(()=>r(null),12000))]);
+  if(!OneSignal)throw new Error('sdk');
+  if(OneSignal.Notifications&&OneSignal.Notifications.isPushSupported&&!OneSignal.Notifications.isPushSupported()){
+   aviso.textContent='Este aparelho ou navegador não aceita aviso push. No iPhone, instale o aplicativo na tela inicial e abra pelo ícone.';return false}
+  const permitido=await OneSignal.Notifications.requestPermission();
+  if(!permitido&&Notification.permission!=='granted'){aviso.textContent='Autorização não concedida. Você pode ativar depois nas configurações do celular.';return false}
+  if(OneSignal.User&&OneSignal.User.PushSubscription&&!OneSignal.User.PushSubscription.optedIn){
+   await OneSignal.User.PushSubscription.optIn();
+  }
+  aviso.textContent='Pronto. Você receberá o aviso todo dia às 6h, horário de Brasília.';
+  return true;
+ }catch(e){
+  aviso.textContent='Não consegui ativar agora. Confira a internet, abra pelo ícone do aplicativo instalado e toque de novo.';
+  return false;
  }
-};
+}
+$('btnNotificacao').onclick=assinarAviso;
 function agendarMeiaNoite(){const agora=new Date();const sp=new Date(agora.toLocaleString('en-US',{timeZone:'America/Sao_Paulo'}));const resto=86400000-((sp.getHours()*3600+sp.getMinutes()*60+sp.getSeconds())*1000+sp.getMilliseconds());setTimeout(()=>location.reload(),resto+1500)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&hojeSP()!==dataAtual)location.reload()});
+$('btnComecar').onclick=()=>{try{localStorage.setItem('biblia2027-boasvindas','1')}catch(e){}$('boasVindas').hidden=true};
+$('boasVindas').addEventListener('click',e=>{if(e.target===$('boasVindas'))$('btnComecar').click()});
 (async()=>{
  dataAtual=hojeSP();diaHoje=calcularDiaHoje();
  plano=await buscar('plano.json');
  try{config=await buscar('config.json')}catch(e){}
- if(!config.vapidPublicKey)$('avisoNotificacao').textContent='O aplicativo já pede a autorização e mostra um aviso de teste. O disparo automático das 6h entra com o servidor gratuito de notificações.';
+ if(config.onesignalAppId&&Notification.permission==='granted')$('avisoNotificacao').textContent='Aviso das 6h autorizado neste aparelho. Toque no botão se quiser confirmar a assinatura.';
  const max=Math.max(1,diaHoje);
  $('seletorDia').innerHTML=plano.slice(0,max).map(i=>'<option value="'+i.dia+'">Dia '+i.dia+': '+esc(i.leitura)+'</option>').join('');
  const pedido=+new URLSearchParams(location.search).get('dia');
  await carregarDia(pedido&&liberado(pedido)?pedido:max);
  agendarMeiaNoite();
  if(!localStorage.getItem('biblia2027-boasvindas'))$('boasVindas').hidden=false;
- $('btnComecar').onclick=()=>{localStorage.setItem('biblia2027-boasvindas','1');$('boasVindas').hidden=true};
  $('btnInstalarBoasVindas').onclick=()=>{if(promptInstalar)$('btnInstalar').click();else $('avisoBoasVindas').textContent='No Chrome, toque nos três pontos e em Instalar aplicativo ou Adicionar à tela inicial.'};
- $('btnAvisoBoasVindas').onclick=async()=>{await $('btnNotificacao').click();$('avisoBoasVindas').textContent=$('avisoNotificacao').textContent};
- if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+ $('btnAvisoBoasVindas').onclick=async()=>{await assinarAviso();$('avisoBoasVindas').textContent=$('avisoNotificacao').textContent};
+ // O OneSignal registra o worker único. Se o SDK não carregar, registra o mesmo arquivo só para o PWA funcionar offline.
+ Promise.race([window.__oneSignalPronto,new Promise(r=>setTimeout(()=>r(null),8000))]).then(os=>{if(!os&&'serviceWorker' in navigator)navigator.serviceWorker.register('OneSignalSDKWorker.js').catch(()=>{})});
 })().catch(e=>{$('tituloDia').textContent='Não consegui carregar agora';$('textoBiblico').innerHTML='<p class="mut">Confira a internet e abra de novo.</p>'});
 </script></body></html>
