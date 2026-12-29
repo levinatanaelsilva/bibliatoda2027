@@ -51,10 +51,12 @@ select{width:100%;padding:14px;border-radius:12px;font-family:inherit;font-size:
 .boasvindas{position:fixed;inset:0;background:rgba(4,10,26,.88);display:flex;align-items:center;justify-content:center;padding:20px;z-index:10}
 .boasvindas .card{max-width:520px;width:100%;background:#0d1d42}
 .boasvindas p{font-size:17px;line-height:1.6}
-</style><script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
-<script>
+</style><script>
 window.OneSignalDeferred=window.OneSignalDeferred||[];
+window.__oneSignalErro='';
 window.__oneSignalPronto=new Promise(resolve=>{
+ let resolvido=false;
+ const terminar=(os,erro)=>{if(resolvido)return;resolvido=true;if(erro)window.__oneSignalErro=erro;resolve(os)};
  OneSignalDeferred.push(async function(OneSignal){
   try{
    const base=location.pathname.replace(/[^/]*$/,'');
@@ -62,15 +64,23 @@ window.__oneSignalPronto=new Promise(resolve=>{
     appId:'0e4a7024-c876-4818-a7c1-21c8aee8b37f',
     serviceWorkerPath:base.replace(/^\//,'')+'OneSignalSDKWorker.js',
     serviceWorkerParam:{scope:base},
-    allowLocalhostAsSecureOrigin:location.hostname==='localhost'||location.hostname==='127.0.0.1',
-    notifyButton:{enable:false},
-    welcomeNotification:{disable:true},
-    promptOptions:{slidedown:{prompts:[{type:'push',autoPrompt:false}]}}
+    allowLocalhostAsSecureOrigin:location.hostname==='localhost'||location.hostname==='127.0.0.1'
    });
-   try{OneSignal.Notifications.setDefaultTitle('Bíblia Toda em 2027');OneSignal.Notifications.setDefaultUrl(new URL(base,location.origin).href)}catch(e){}
-   resolve(OneSignal);
-  }catch(e){console.warn('OneSignal não inicializou',e);resolve(null)}
+   terminar(OneSignal);
+  }catch(e){terminar(null,'init: '+String((e&&e.message)||e).slice(0,120))}
  });
+ // Carrega o SDK; se a rede falhar, tenta de novo uma vez.
+ let tentativas=0;
+ const carregar=()=>{
+  tentativas++;
+  const sc=document.createElement('script');
+  sc.src='https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js'+(tentativas>1?'?tentativa='+tentativas:'');
+  sc.defer=true;
+  sc.onerror=()=>{if(tentativas<2)setTimeout(carregar,1500);else terminar(null,'sdk-nao-carregou')};
+  document.head.appendChild(sc);
+ };
+ carregar();
+ setTimeout(()=>terminar(null,'sdk-tempo-esgotado'),45000);
 });
 </script>
 </head><body><main>
@@ -163,8 +173,8 @@ async function assinarAviso(){
  if(!('Notification' in window)||!('serviceWorker' in navigator)){aviso.textContent='Este navegador não mostra notificações do aplicativo. Instale na tela inicial e tente de novo.';return false}
  aviso.textContent='Ativando o aviso das 6h...';
  try{
-  const OneSignal=await Promise.race([window.__oneSignalPronto,new Promise(r=>setTimeout(()=>r(null),12000))]);
-  if(!OneSignal)throw new Error('sdk');
+  const OneSignal=await Promise.race([window.__oneSignalPronto,new Promise(r=>setTimeout(()=>r(null),30000))]);
+  if(!OneSignal)throw new Error(window.__oneSignalErro||'sdk');
   if(OneSignal.Notifications&&OneSignal.Notifications.isPushSupported&&!OneSignal.Notifications.isPushSupported()){
    aviso.textContent='Este aparelho ou navegador não aceita aviso push. No iPhone, instale o aplicativo na tela inicial e abra pelo ícone.';return false}
   const permitido=await OneSignal.Notifications.requestPermission();
