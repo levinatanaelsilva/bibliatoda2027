@@ -22,10 +22,9 @@ h2{font-size:1.8rem;font-weight:800;text-align:center;margin:12px 0 14px}
 .lead{text-align:center;color:var(--muted);font-size:1.12rem;max-width:680px;margin:0 auto}
 .hero{padding:72px 0 56px;background:radial-gradient(900px 480px at 50% -10%,#27407e 0%,rgba(11,22,51,0) 65%);border-bottom:3px solid var(--gold)}
 .verse{text-align:center;font-style:italic;color:var(--gold2);margin-top:26px;font-size:1.05rem}
-.cta{text-align:center;margin-top:32px}
-.btn{display:inline-block;background:var(--gold);color:#14100a;font-weight:800;font-size:1.15rem;text-decoration:none;padding:16px 38px;border-radius:999px;text-align:center;box-shadow:0 8px 28px rgba(232,182,76,.35)}
+.cta{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),340px));grid-auto-rows:1fr;justify-content:center;align-items:stretch;gap:12px;text-align:center;margin-top:32px}
+.btn{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%;min-height:64px;background:var(--gold);color:#14100a;font-weight:800;font-size:1.15rem;line-height:1.25;text-decoration:none;padding:16px 24px;border-radius:999px;text-align:center;box-shadow:0 8px 28px rgba(232,182,76,.35)}
 .btn:hover{background:var(--gold2)}
-.cta .btn{margin:6px}
 .btn-wa{background:transparent;color:var(--gold2);border:2px solid var(--gold);box-shadow:none}
 .btn-wa:hover{background:rgba(232,182,76,.14)}
 .btn-app{background:#f5f1e6;color:#0b1633;box-shadow:0 8px 28px rgba(245,241,230,.22)}
@@ -61,8 +60,8 @@ footer p{color:var(--muted);margin-top:16px;font-size:.95rem}
 <h1>Bíblia Toda em 2027<br><span class="gold">capítulo por capítulo</span></h1>
 <p class="lead">Do Gênesis ao Apocalipse, sem pular nenhum capítulo. Todo dia, uma leitura guiada e explicada de forma simples, direto nos stories.</p>
 <p class="verse">"No princípio, Deus criou os céus e a terra." Gênesis 1.1</p>
-<p class="cta"><a class="btn btn-app" href="https://levinatanaelsilva.github.io/bibliatoda2027/app/">Abrir o aplicativo gratuito</a><a class="btn canal-app" href="https://www.instagram.com/channel/S0XZYES7uGDE_Afh/">Entrar no canal do Instagram</a><a class="btn btn-wa" href="https://whatsapp.com/channel/0029VbEATmy6RGJ7bT1tB80z">Entrar no canal do WhatsApp</a></p>
-<p class="small">Começa em 1 de janeiro de 2027. Grátis, no aplicativo, no Instagram e no WhatsApp.</p>
+<p class="cta"><a class="btn canal-app" href="https://www.instagram.com/channel/S0XZYES7uGDE_Afh/">Entrar no canal do Instagram</a><a class="btn btn-wa" href="https://whatsapp.com/channel/0029VbEATmy6RGJ7bT1tB80z">Entrar no canal do WhatsApp</a></p>
+<p class="small">Começa em 1 de janeiro de 2027. Grátis, no Instagram e no WhatsApp.</p>
 </div></header>
 
 <!-- PROGRESSO DO PROJETO: atualizar somente os dois valores abaixo, todo dia depois da publicação das 6h.
@@ -88,18 +87,6 @@ const totalCapitulos = 1189;
 })();
 </script>
 
-<section style="padding-top:40px"><div class="wrap">
-<p class="eyebrow">Novo: aplicativo gratuito</p>
-<h2>Leia e acompanhe seu progresso</h2>
-<p class="lead">No aplicativo você lê os capítulos do dia na tela, marca como lido, vê sua barra de progresso avançar e encontra os comentários de cada dia.</p>
-<div class="grid grid3">
-<div class="card"><h3>Leitura do dia</h3><p>Os capítulos completos, escritos na tela, para ler ali mesmo no celular.</p></div>
-<div class="card"><h3>Seu progresso</h3><p>Marque como lido e acompanhe quantos dos 1.189 capítulos você já venceu.</p></div>
-<div class="card"><h3>Comentários do dia</h3><p>Explicação, REPARE NISSO e PARA GUARDAR de cada dia, no mesmo lugar da leitura.</p></div>
-</div>
-<p class="cta"><a class="btn btn-app" href="https://levinatanaelsilva.github.io/bibliatoda2027/app/">Abrir o aplicativo gratuito</a></p>
-<p class="small">Sem baixar da loja: abra o link e instale na tela inicial do celular.</p>
-</div></section>
 
 <section><div class="wrap">
 <p class="eyebrow">Como funciona</p>
@@ -129,7 +116,7 @@ const totalCapitulos = 1189;
 <div class="card"><h3>Preciso de Bíblia física?</h3><p>Não. Você pode ler pelo celular, no aplicativo que já usa. Se tiver Bíblia física, melhor ainda: acompanhe com ela aberta.</p></div>
 <div class="card"><h3>E se eu atrasar um dia?</h3><p>Sem culpa e sem desistir. Leia o dia seguinte junto com a gente e recupere o atrasado quando der. O importante é continuar.</p></div>
 <div class="card"><h3>Preciso saber muito da Bíblia?</h3><p>Não. O projeto foi feito para quem está começando e para quem já lê há anos. A explicação é simples e direta.</p></div>
-<div class="card"><h3>Quanto custa?</h3><p>Nada. O aplicativo é gratuito e os canais também. É só abrir e acompanhar todo dia.</p></div>
+<div class="card"><h3>Quanto custa?</h3><p>Nada. Os canais são gratuitos. É só entrar e acompanhar todo dia.</p></div>
 </div>
 </div></section>
 
@@ -137,7 +124,7 @@ const totalCapitulos = 1189;
 <p class="eyebrow">Começa em 1 de janeiro de 2027</p>
 <h2>Vamos ler juntos?</h2>
 <p class="lead">Entre no canal agora para não perder o Dia 1. Chame alguém para ler com você o ano inteiro.</p>
-<p class="cta"><a class="btn btn-app" href="https://levinatanaelsilva.github.io/bibliatoda2027/app/">Abrir o aplicativo gratuito</a><a class="btn canal-app" href="https://www.instagram.com/channel/S0XZYES7uGDE_Afh/">Entrar no canal do Instagram</a><a class="btn btn-wa" href="https://whatsapp.com/channel/0029VbEATmy6RGJ7bT1tB80z">Entrar no canal do WhatsApp</a></p>
+<p class="cta"><a class="btn canal-app" href="https://www.instagram.com/channel/S0XZYES7uGDE_Afh/">Entrar no canal do Instagram</a><a class="btn btn-wa" href="https://whatsapp.com/channel/0029VbEATmy6RGJ7bT1tB80z">Entrar no canal do WhatsApp</a></p>
 </div></section>
 
 <footer><div class="wrap">
