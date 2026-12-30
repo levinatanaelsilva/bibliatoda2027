@@ -67,6 +67,7 @@ select{width:100%;padding:14px;border-radius:12px;font-family:inherit;font-size:
 <section class="card"><div class="progresso-topo"><strong id="progressoTexto">Carregando...</strong><span class="pct" id="progressoPct">0%</span></div>
 <div class="barra"><div id="progressoBarra"></div></div><div class="mut" id="progressoDia"></div>
 <div id="avisoInstagram" hidden><p class="aviso"><strong>Você abriu pelo Instagram.</strong> Aqui dentro o botão de instalar não aparece. Toque nos três pontinhos no canto da tela e em <strong>Abrir no navegador</strong> ou <strong>Abrir no Chrome</strong>. Lá, toque em Instalar o aplicativo.</p><button class="btn btn-ghost" id="btnCopiarLink">Copiar o link do aplicativo</button><p class="aviso" id="avisoCopiar"></p></div>
+<div id="avisoIphone" hidden><p class="aviso"><strong>No iPhone não tem botão de instalar.</strong> Faça assim no Safari:</p><p class="aviso">1. Toque no botão de compartilhar, o quadradinho com a setinha para cima, embaixo da tela.<br>2. Role para baixo e toque em <strong>Adicionar à Tela de Início</strong>.<br>3. Toque em <strong>Adicionar</strong>, no canto de cima.<br>4. Abra o aplicativo pelo ícone novo na tela inicial e só então ative o aviso das 6h ou das 22h.</p></div>
 <button class="btn btn-ghost" id="btnInstalar" hidden>Instalar o aplicativo no celular</button>
 <button class="btn btn-ghost" id="btnNotificacao6">Quero aviso todo dia às 6h</button><button class="btn btn-ghost" id="btnNotificacao22">Quero aviso todo dia às 22h</button>
 <p class="aviso" id="avisoNotificacao"></p></section>
@@ -136,6 +137,9 @@ $('btnHoje').onclick=()=>carregarDia(Math.max(1,diaHoje));
 $('seletorDia').onchange=e=>carregarDia(+e.target.value);
 let promptInstalar=null;
 const dentroDoInstagram=/Instagram|FBAN|FBAV/i.test(navigator.userAgent);
+const ehIphone=/iPhone|iPad|iPod/i.test(navigator.userAgent);
+const jaInstalado=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+if(ehIphone&&!jaInstalado){$('avisoIphone').hidden=false;if(!dentroDoInstagram)$('btnInstalarBoasVindas').textContent='Como instalar no iPhone'}
 if(dentroDoInstagram){$('avisoInstagram').hidden=false;$('btnInstalarBoasVindas').textContent='Como instalar saindo do Instagram'}
 $('btnCopiarLink').onclick=async()=>{const link='https://levinatanaelsilva.github.io/bibliatoda2027/app/';try{await navigator.clipboard.writeText(link);$('avisoCopiar').textContent='Link copiado. Cole no Chrome ou no Safari e toque em instalar.'}catch(e){$('avisoCopiar').textContent='Copie este link e cole no Chrome ou no Safari: '+link}};
 function idAparelho(){let id=localStorage.getItem('biblia2027-aparelho');if(!id){id=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2));localStorage.setItem('biblia2027-aparelho',id)}return id}
@@ -199,7 +203,7 @@ $('boasVindas').addEventListener('click',e=>{if(e.target===$('boasVindas'))$('bt
  await carregarDia(pedido&&liberado(pedido)?pedido:max);
  agendarMeiaNoite();
  if(!localStorage.getItem('biblia2027-boasvindas'))$('boasVindas').hidden=false;
- $('btnInstalarBoasVindas').onclick=()=>{if(dentroDoInstagram){$('avisoBoasVindas').textContent='Toque nos três pontinhos no canto da tela e em Abrir no navegador ou Abrir no Chrome. Lá o botão de instalar aparece. Se não achar, copie o link na página e cole no Chrome.'}else if(promptInstalar)$('btnInstalar').click();else $('avisoBoasVindas').textContent='No Chrome, toque nos três pontos e em Instalar aplicativo ou Adicionar à tela inicial. No iPhone, no Safari, toque em compartilhar e em Adicionar à Tela de Início.'};
+ $('btnInstalarBoasVindas').onclick=()=>{if(dentroDoInstagram){$('avisoBoasVindas').textContent='Toque nos três pontinhos no canto da tela e em Abrir no navegador ou Abrir no Chrome. Lá o botão de instalar aparece. Se não achar, copie o link na página e cole no Chrome.'}else if(ehIphone){$('avisoBoasVindas').textContent='No iPhone: toque no botão de compartilhar do Safari, o quadradinho com setinha para cima, role e toque em Adicionar à Tela de Início, depois em Adicionar. Abra pelo ícone novo e ative o aviso.'}else if(promptInstalar)$('btnInstalar').click();else $('avisoBoasVindas').textContent='No Chrome, toque nos três pontos e em Instalar aplicativo ou Adicionar à tela inicial.'};
  $('btnAviso6BoasVindas').onclick=async()=>{await assinarAviso(6);$('avisoBoasVindas').textContent=$('avisoNotificacao').textContent};$('btnAviso22BoasVindas').onclick=async()=>{await assinarAviso(22);$('avisoBoasVindas').textContent=$('avisoNotificacao').textContent};
  registrarWorker().catch(()=>{});
 })().catch(e=>{$('tituloDia').textContent='Não consegui carregar agora';$('textoBiblico').innerHTML='<p class="mut">Confira a internet e abra de novo.</p>'});
