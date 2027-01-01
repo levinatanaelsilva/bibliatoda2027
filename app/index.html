@@ -117,7 +117,7 @@ async function carregarDia(d){
  renderProgresso();
 }
 function renderProgresso(){
- const lista=lidos();const feitos=lista.reduce((s,d)=>s+(plano[d-1]?plano[d-1].capitulos.length:0),0);
+ let lista=lidos(); const passados=Array.from({length:Math.max(0,diaHoje-1)},(_,i)=>i+1); lista=[...new Set([...lista,...passados])]; salvar(lista);const feitos=lista.reduce((s,d)=>s+(plano[d-1]?plano[d-1].capitulos.length:0),0);
  const pct=Math.round(feitos/TOTAL*1000)/10;
  $('progressoTexto').textContent=feitos.toLocaleString('pt-BR')+' de '+TOTAL.toLocaleString('pt-BR')+' capítulos lidos por você';
  $('progressoPct').textContent=String(pct).replace('.',',')+'%';
