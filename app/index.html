@@ -108,7 +108,7 @@ async function carregarDia(d){
  $('btnAnterior').disabled=diaSelecionado<=1;$('btnProximo').disabled=!liberado(diaSelecionado+1);
  $('textoBiblico').innerHTML='<p class="mut">Carregando os capítulos...</p>';
  const livros={};
- const partes={};for(const [id,,,parte] of item.capitulos){if(!partes[parte])partes[parte]=await buscar('texto-parte'+parte+'.json');livros[id]=partes[parte][id]}
+ const partes={};for(const [id,,,parte] of item.capitulos){if(!partes[parte])partes[parte]=await buscar('texto-parte'+parte+'.json?v=10');livros[id]=partes[parte][id]}
  $('textoBiblico').innerHTML=item.capitulos.map(([id,nome,cap])=>'<div class="capitulo"><h4>'+esc(nome)+' '+cap+'</h4>'+livros[id].capitulos[cap-1].map((v,i)=>'<p><sup>'+(i+1)+'</sup>'+esc(v)+'</p>').join('')+'</div>').join('');
  try{const c=await buscar('comentarios/dia-'+String(diaSelecionado).padStart(3,'0')+'.json');
   $('versiculo').textContent=c.versiculo||'';
@@ -152,10 +152,20 @@ function chaveVapid(base64){
  const raw=atob((base64+pad).replace(/-/g,'+').replace(/_/g,'/'));
  return Uint8Array.from(raw,c=>c.charCodeAt(0));
 }
+let recarregouPorAtualizacao=false;
+if('serviceWorker' in navigator&&navigator.serviceWorker.controller){
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{
+  if(recarregouPorAtualizacao)return;recarregouPorAtualizacao=true;location.reload();
+ });
+}
 async function registrarWorker(){
  if(!('serviceWorker' in navigator))throw new Error('sem-service-worker');
- return navigator.serviceWorker.register('sw.js');
+ const reg=await navigator.serviceWorker.register('sw.js',{updateViaCache:'none'});
+ try{await reg.update()}catch(e){}
+ return reg;
 }
+registrarWorker().catch(()=>{});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)registrarWorker().catch(()=>{})});
 async function assinarAviso(hora){
  const aviso=$('avisoNotificacao');
  if(!('Notification' in window)||!('serviceWorker' in navigator)){aviso.textContent='Este navegador não mostra notificações do aplicativo. Instale na tela inicial e tente de novo.';return false}
