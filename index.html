@@ -79,8 +79,8 @@ const totalCapitulos = 1189;
 </div></section>
 <script>
 (function(){
-  var pct = totalCapitulos ? Math.round(capitulosLidos / totalCapitulos * 100) : 0;
-  document.getElementById('pct').textContent = pct + '%';
+  var pct = totalCapitulos ? capitulosLidos / totalCapitulos * 100 : 0;
+  document.getElementById('pct').textContent = pct.toLocaleString('pt-BR', {minimumFractionDigits: 1, maximumFractionDigits: 1}) + '%';
   document.getElementById('cap').textContent = capitulosLidos.toLocaleString('pt-BR') + ' de ' + totalCapitulos.toLocaleString('pt-BR') + ' capítulos lidos';
   document.getElementById('fill').style.width = pct + '%';
   document.getElementById('bar').setAttribute('aria-valuenow', pct);
