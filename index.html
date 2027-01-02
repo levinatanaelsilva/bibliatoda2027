@@ -67,7 +67,7 @@ footer p{color:var(--muted);margin-top:16px;font-size:.95rem}
 <!-- PROGRESSO DO PROJETO: atualizar somente os dois valores abaixo, todo dia depois da publicação das 6h.
      capitulosLidos = capítulos acumulados do plano até o dia publicado. totalCapitulos = 1189. -->
 <script>
-const capitulosLidos = 3;
+const capitulosLidos = 7;
 const totalCapitulos = 1189;
 </script>
 <section class="progress"><div class="wrap">
@@ -79,8 +79,8 @@ const totalCapitulos = 1189;
 </div></section>
 <script>
 (function(){
-  var pct = totalCapitulos ? capitulosLidos / totalCapitulos * 100 : 0;
-  document.getElementById('pct').textContent = pct.toLocaleString('pt-BR', {minimumFractionDigits: 1, maximumFractionDigits: 1}) + '%';
+  var pct = totalCapitulos ? Math.round(capitulosLidos / totalCapitulos * 1000) / 10 : 0;
+  document.getElementById('pct').textContent = String(pct).replace('.', ',') + '%';
   document.getElementById('cap').textContent = capitulosLidos.toLocaleString('pt-BR') + ' de ' + totalCapitulos.toLocaleString('pt-BR') + ' capítulos lidos';
   document.getElementById('fill').style.width = pct + '%';
   document.getElementById('bar').setAttribute('aria-valuenow', pct);
