@@ -108,7 +108,7 @@ async function carregarDia(d){
  $('btnAnterior').disabled=diaSelecionado<=1;$('btnProximo').disabled=!liberado(diaSelecionado+1);
  $('textoBiblico').innerHTML='<p class="mut">Carregando os capítulos...</p>';
  const livros={};
- const partes={};for(const [id,,,parte] of item.capitulos){if(!partes[parte])partes[parte]=await buscar('texto-parte'+parte+'.json?v=10');livros[id]=partes[parte][id]}
+ const partes={};for(const [id,,,parte] of item.capitulos){if(!partes[parte])partes[parte]=await buscar('texto-parte'+parte+'.json?v=11');livros[id]=partes[parte][id]}
  $('textoBiblico').innerHTML=item.capitulos.map(([id,nome,cap])=>'<div class="capitulo"><h4>'+esc(nome)+' '+cap+'</h4>'+livros[id].capitulos[cap-1].map((v,i)=>'<p><sup>'+(i+1)+'</sup>'+esc(v)+'</p>').join('')+'</div>').join('');
  try{const c=await buscar('comentarios/dia-'+String(diaSelecionado).padStart(3,'0')+'.json');
   $('versiculo').textContent=c.versiculo||'';
